@@ -66,7 +66,13 @@ _EQUALITY_MACRO_CONTENT = """\
                                     union all
                                     select * from b_minus_a
                                 )
-                                select count(*) as diff_count from unioned
+                                -- except ignores duplicates, so also compare the row counts
+                                select
+                                    (select count(*) from unioned)
+                                    + abs(
+                                        (select count(*) from {{ ref(answer_key) }})
+                                        - (select count(*) from {{ ref(table_name) }})
+                                    ) as diff_count
                             {% endset %}
 
                             {% set result = run_query(query) %}
